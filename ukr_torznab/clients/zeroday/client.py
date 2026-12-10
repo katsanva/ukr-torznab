@@ -82,6 +82,12 @@ class ZerodayClient:
     async def browse(self, query: str | None, categories: set[int]) -> list[ListRow]:
         params: list[tuple[str, str | int]] = [(f"c{c}", 1) for c in sorted(categories)]
         if query:
+            try:
+                query.encode(ENCODING)
+            except UnicodeEncodeError:
+                # A query in another script (Korean, Japanese titles) cannot match a
+                # windows-1251 page, and 0day cannot receive it either.
+                return []
             params.append(("search", query))
         response = await self._get("browse.php?" + urlencode(params, encoding=ENCODING))
         return [
